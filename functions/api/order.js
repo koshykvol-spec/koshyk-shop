@@ -105,16 +105,30 @@ async function notifyTelegram(env, orderNumber, name, phone, items, total) {
       lines.join("\n") +
       `\n\nРазом: ${total.toFixed(2)} ₴`;
 
-    await fetch(`https://api.telegram.org/bot${tokenRow.value}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatRow.value, text }),
-    });
+    // telegram_chat_id може містити кілька ID через кому або пробіл
+    const chatIds = String(chatRow.value).split(/[\s,]+/).filter(Boolean);
 
-    await env.koshyk_db
-      .prepare("UPDATE orders SET telegram_sent = 1 WHERE order_number = ?")
-      .bind(orderNumber)
-      .run();
+    const results = await Promise.allSettled(
+      chatIds.map(async (chatId) => {
+        const res = await fetch(`https://api.telegram.org/bot${tokenRow.value}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chat_id: chatId, text }),
+        });
+        if (!res.ok) {
+          const details = await res.text();
+          console.error(`Telegram ${chatId}: ${res.status} ${details}`);
+          throw new Error(details);
+        }
+      })
+    );
+
+    if (results.some((r) => r.status === "fulfilled")) {
+      await env.koshyk_db
+        .prepare("UPDATE orders SET telegram_sent = 1 WHERE order_number = ?")
+        .bind(orderNumber)
+        .run();
+    }
   } catch {
     // мовчки ігноруємо — сповіщення не критичне для факту замовлення
   }
