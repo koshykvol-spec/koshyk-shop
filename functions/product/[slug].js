@@ -306,7 +306,7 @@ function renderPage(p, attrs, icon, related, images, reviews, avgRating, reviewC
 <meta charset="UTF-8">
 <script>(function(){try{if(localStorage.getItem("koshykTheme")==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>${escapeHtml(p.name)} — Ощадний Кошик</title>
+<title>${escapeHtml(buildTitle(p.name))}</title>
 <meta name="description" content="${escapeHtml(shortDescription)}">
 <link rel="canonical" href="${productUrl}">
 <meta property="og:type" content="product">
@@ -855,6 +855,20 @@ ${
 </script>
 </body>
 </html>`;
+}
+
+// <title> не довший за 70 символів (рекомендація Bing/Google): коротку назву
+// лишаємо з суфіксом бренду, довшу — без суфікса, а понад 70 — обрізаємо
+// по межі слова з «…».
+function buildTitle(name) {
+  const SUFFIX = " — Ощадний Кошик";
+  const MAX = 70;
+  const n = String(name == null ? "" : name).trim();
+  if (n.length + SUFFIX.length <= MAX) return n + SUFFIX;
+  if (n.length <= MAX) return n;
+  const cut = n.slice(0, MAX - 1);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).replace(/[\s,;:.\-–—]+$/, "") + "…";
 }
 
 function escapeHtml(str) {
