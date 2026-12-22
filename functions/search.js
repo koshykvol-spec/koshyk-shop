@@ -20,6 +20,7 @@ function renderPage(initialQuery) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>${initialQuery ? `Пошук: ${escapeHtml(initialQuery)}` : "Пошук"} — Ощадний Кошик</title>
 <meta name="robots" content="noindex,follow">
+<meta name="description" content="Пошук товарів в інтернет-магазині «Ощадний Кошик»: канцтовари, господарчі товари, іграшки, одяг, хімія, біжутерія, взуття.">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="theme-color" content="#1E202E">
@@ -193,6 +194,7 @@ function renderPage(initialQuery) {
 ${renderHeader()}
 
 <div class="wrap">
+  <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">${initialQuery ? `Пошук: ${escapeHtml(initialQuery)}` : "Пошук товарів"}</h1>
   <form class="search-hero" id="searchForm">
     <input type="text" id="searchInput" value="${escapeHtml(initialQuery)}" placeholder="Пошук за назвою або артикулом…" autofocus>
     <button type="submit">Знайти</button>
