@@ -214,7 +214,7 @@ function renderPage({ categories, totals, site, newArrivals }) {
     .map((p) => {
       const meta = CATEGORY_META[p.category_slug] || DEFAULT_META;
       const thumb = (p.has_real_photo && p.image_url)
-        ? `<img src="${escapeHtml(p.image_url)}" alt="" loading="lazy">`
+        ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`
         : meta.icon;
       return `
       <a class="new-card" href="/product/${escapeHtml(p.slug)}">

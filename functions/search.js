@@ -315,6 +315,10 @@ function clientJs() {
     return div.innerHTML;
   }
 
+  function escapeAttrJs(str) {
+    return escapeHtmlJs(str).replace(/"/g, "&quot;");
+  }
+
   function fetchData() {
     if (!state.q) {
       grid.innerHTML = '';
@@ -351,7 +355,7 @@ function clientJs() {
     grid.innerHTML = products.map(function (p) {
       var icon = CATEGORY_ICONS[p.categorySlug] || "🛒";
       var thumb = (p.hasRealPhoto && p.imageUrl)
-        ? '<div class="product-thumb"><img src="' + p.imageUrl + '" alt="" loading="lazy"></div>'
+        ? '<div class="product-thumb"><img src="' + p.imageUrl + '" alt="' + escapeAttrJs(p.name) + '" loading="lazy"></div>'
         : '<div class="product-thumb">' + icon + '</div>';
       var cardClass = "product-card" + (p.inStock === false ? " out-of-stock" : "");
       var badge = p.inStock === false ? '<div class="out-of-stock-badge">Немає в наявності</div>' : "";

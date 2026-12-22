@@ -56,6 +56,10 @@
     return div.innerHTML;
   }
 
+  function escapeAttr(str) {
+    return escapeHtml(str).replace(/"/g, "&quot;");
+  }
+
   function init(form) {
     var input = form.querySelector('input[type="text"]');
     if (!input) return;
@@ -98,7 +102,7 @@
 
       var html = products.map(function (p) {
         var thumb = (p.hasRealPhoto && p.imageUrl)
-          ? '<img src="' + p.imageUrl + '" alt="" loading="lazy">'
+          ? '<img src="' + p.imageUrl + '" alt="' + escapeAttr(p.name) + '" loading="lazy">'
           : "\ud83d\uded2";
         var priceHtml = p.price != null ? Number(p.price).toFixed(2) + " \u20b4" : "";
         var oosHtml = p.inStock === false ? '<div class="sa-oos">Немає в наявності</div>' : "";

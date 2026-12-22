@@ -542,7 +542,7 @@ function productCardHtml(p, icon) {
     meta = p.brand;
   }
   const thumb = p.hasRealPhoto && p.imageUrl
-    ? `<div class="product-thumb"><img src="${escapeHtml(p.imageUrl)}" alt="" loading="lazy"></div>`
+    ? `<div class="product-thumb"><img src="${escapeHtml(p.imageUrl)}" alt="${escapeHtml(p.name)}" loading="lazy"></div>`
     : `<div class="product-thumb">${icon}</div>`;
   const cardClass = "product-card" + (p.inStock === false ? " out-of-stock" : "");
   const badge = p.inStock === false ? '<div class="out-of-stock-badge">Немає в наявності</div>' : "";
@@ -778,7 +778,7 @@ function clientJs(icon) {
         meta = p.brand;
       }
       var thumb = (p.hasRealPhoto && p.imageUrl)
-        ? '<div class="product-thumb"><img src="' + p.imageUrl + '" alt="" loading="lazy"></div>'
+        ? '<div class="product-thumb"><img src="' + p.imageUrl + '" alt="' + escapeAttr(p.name) + '" loading="lazy"></div>'
         : '<div class="product-thumb">' + icon + '</div>';
       var cardClass = "product-card" + (p.inStock === false ? " out-of-stock" : "");
       var badge = p.inStock === false ? '<div class="out-of-stock-badge">Немає в наявності</div>' : "";
@@ -869,6 +869,10 @@ function clientJs(icon) {
     var div = document.createElement("div");
     div.textContent = str;
     return div.innerHTML;
+  }
+
+  function escapeAttr(str) {
+    return escapeHtml(str).replace(/"/g, "&quot;");
   }
 
   document.getElementById("applyFilters").addEventListener("click", function () {

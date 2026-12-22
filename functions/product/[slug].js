@@ -250,7 +250,7 @@ function renderPage(p, attrs, icon, related, images, reviews, avgRating, reviewC
     ? `<div class="photo-thumbs">${images
         .map(
           (img, i) =>
-            `<button type="button" class="thumb-btn${i === 0 ? " active" : ""}" data-url="/img/${img.r2_key}"><img src="/img/${img.r2_key}" alt=""></button>`
+            `<button type="button" class="thumb-btn${i === 0 ? " active" : ""}" data-url="/img/${img.r2_key}"><img src="/img/${img.r2_key}" alt="${escapeHtml(p.name)} — фото ${i + 1}"></button>`
         )
         .join("")}</div>`
     : "";
@@ -288,7 +288,7 @@ function renderPage(p, attrs, icon, related, images, reviews, avgRating, reviewC
     ? related
         .map((r) => {
           const rThumb = r.has_real_photo && r.image_url
-            ? `<img src="${escapeHtml(r.image_url)}" alt="" loading="lazy">`
+            ? `<img src="${escapeHtml(r.image_url)}" alt="${escapeHtml(r.name)}" loading="lazy">`
             : icon;
           return `
       <a class="related-card" href="/product/${escapeHtml(r.slug)}">
