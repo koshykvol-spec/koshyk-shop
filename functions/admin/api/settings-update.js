@@ -8,6 +8,7 @@ const ALLOWED_KEYS = new Set([
   "store_address",
   "about_text",
   "contacts_text",
+  "holiday_notice",
 ]);
 
 export async function onRequestPost(context) {
@@ -21,6 +22,11 @@ export async function onRequestPost(context) {
   }
 
   const { key, value } = body;
+  // Святкове оголошення можна очистити (порожнє значення = видалити рядок, смуга зникне).
+  if (key === "holiday_notice" && typeof value === "string" && !value.trim()) {
+    await env.koshyk_db.prepare("DELETE FROM site_settings WHERE key = ?").bind(key).run();
+    return json({ ok: true });
+  }
   if (!ALLOWED_KEYS.has(key) || typeof value !== "string" || !value.trim()) {
     return json({ ok: false, error: "Некоректний ключ або значення" }, 400);
   }

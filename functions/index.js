@@ -24,7 +24,7 @@ const DEFAULT_META = { icon: "\ud83d\uded2", desc: "" };
 
 import { getCatalogStats } from "./_lib/catalog-stats.js";
 
-const PUBLIC_SITE_KEYS = ["store_phone", "store_address", "about_text", "contacts_text"];
+const PUBLIC_SITE_KEYS = ["store_phone", "store_address", "about_text", "contacts_text", "holiday_notice"];
 
 const DEFAULT_ABOUT =
   "Ощадний Кошик — інтернет-магазин канцтоварів, господарчих товарів, іграшок, одягу, хімії, біжутерії та взуття. Частина мережі магазинів, до якої входить також Агроном.";
@@ -36,7 +36,7 @@ const HOME_CACHE_TTL = 3600; // секунд (було 600: підрахунок
 // Версія розмітки головної. Входить у ключ кешу, тому після деплою зі зміненою
 // версією старий кеш ігнорується й сторінка одразу будується заново.
 // ЗМІНЮЙТЕ це значення щоразу, коли правите HTML/CSS головної (напр. "2026-11-15-ny2").
-const HOME_CACHE_VERSION = "2026-11-15-ny1";
+const HOME_CACHE_VERSION = "2026-12-23-ny2";
 
 // Кеш через Cache API + захист від збоїв D1.
 // Pages Function виконується ПЕРЕД CDN-кешем, тому самого Cache-Control недостатньо.
@@ -118,7 +118,24 @@ async function renderHome(context) {
   const NEW_ARRIVALS_LIMIT = 8;
   const NEW_ARRIVALS_MAX_PER_CATEGORY = 2;
 
-  const [stats, siteRows, { results: newArrivals }] = await Promise.all([
+  // Новорічна добірка: товари в наявності з «новорічн» у назві (name_lower — бо LIKE не розпізнає регістр кирилиці).
+  // Запит лише в сезон; результат кешується разом із головною (HOME_CACHE_TTL).
+  const nyPicksPromise = isNewYearSeason()
+    ? db
+        .prepare(
+          `SELECT p.name, p.slug, p.price, p.has_real_photo, p.image_url,
+                  c.slug AS category_slug, c.name_uk AS category_name
+             FROM products p JOIN categories c ON c.id = p.category_id
+            WHERE p.in_stock = 1 AND p.name_lower LIKE ?
+            ORDER BY p.has_real_photo DESC, p.id DESC
+            LIMIT 8`
+        )
+        .bind("%новорічн%")
+        .all()
+        .catch(() => ({ results: [] }))
+    : Promise.resolve({ results: [] });
+
+  const [stats, siteRows, { results: newArrivals }, { results: nyPicks }] = await Promise.all([
     getCatalogStats(db),
     db
       .prepare(
@@ -153,6 +170,7 @@ async function renderHome(context) {
       )
       .bind(NEW_ARRIVALS_MAX_PER_CATEGORY, NEW_ARRIVALS_LIMIT)
       .all(),
+    nyPicksPromise,
   ]);
 
   const categories = stats.categories;
@@ -160,7 +178,7 @@ async function renderHome(context) {
   const siteValues = {};
   (siteRows.results || []).forEach((r) => { siteValues[r.key] = r.value; });
 
-  return new Response(renderPage({ categories, totals: totalsRow || {}, site: siteValues, newArrivals }), {
+  return new Response(renderPage({ categories, totals: totalsRow || {}, site: siteValues, newArrivals, nyPicks }), {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       // Короткий edge-кеш: дані каталогу не змінюються щосекунди,
@@ -178,7 +196,7 @@ function isNewYearSeason() {
   return (m === 10 && day >= 15) || m === 11 || (m === 0 && day <= 20);
 }
 
-function renderPage({ categories, totals, site, newArrivals }) {
+function renderPage({ categories, totals, site, newArrivals, nyPicks }) {
   const fmt = (n) => Number(n || 0).toLocaleString("uk-UA");
   const price = (n) => (n == null ? "0.00" : Number(n).toFixed(2));
 
@@ -210,8 +228,7 @@ function renderPage({ categories, totals, site, newArrivals }) {
 
   const aboutText = site.about_text || DEFAULT_ABOUT;
 
-  const newArrivalsHtml = (newArrivals || [])
-    .map((p) => {
+  const cardHtml = (p) => {
       const meta = CATEGORY_META[p.category_slug] || DEFAULT_META;
       const thumb = (p.has_real_photo && p.image_url)
         ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy">`
@@ -223,8 +240,10 @@ function renderPage({ categories, totals, site, newArrivals }) {
         <div class="new-meta">${escapeHtml(p.category_name)}</div>
         <div class="new-price">${price(p.price)} \u20b4</div>
       </a>`;
-    })
-    .join("\n");
+  };
+  const newArrivalsHtml = (newArrivals || []).map(cardHtml).join("\n");
+  const nyPicksHtml = (nyPicks || []).map(cardHtml).join("\n");
+  const holidayNotice = String(site.holiday_notice || "").trim();
 
   const contactLines = [];
   if (site.store_phone) {
@@ -326,6 +345,8 @@ ${jsonLd.map((obj) => `<script type="application/ld+json">${safeJsonLd(obj)}</sc
   </div>
 </header>
 
+${holidayNotice ? `<div class="holiday-notice" role="note"><div class="wrap">\ud83d\udcc5 ${escapeHtml(holidayNotice)}</div></div>` : ""}
+
 <section class="intro">
   <div class="wrap">
     <h1>Все для дому, дітей і побуту — в одному кошику</h1>
@@ -335,7 +356,7 @@ ${jsonLd.map((obj) => `<script type="application/ld+json">${safeJsonLd(obj)}</sc
 
 ${isNewYearSeason() ? `<section class="ny-section">
   <div class="wrap">
-    <a class="ny-banner" href="/search?q=%D0%BD%D0%BE%D0%B2%D0%BE%D1%80%D1%96%D1%87%D0%BD">
+    <a class="ny-banner" href="${nyPicksHtml ? "#ny-picks" : "/search?q=%D0%BD%D0%BE%D0%B2%D0%BE%D1%80%D1%96%D1%87%D0%BD"}">
       <span class="ny-emoji" aria-hidden="true">🎄</span>
       <span class="ny-text">
         <strong>Новорічні іграшки та прикраси</strong>
@@ -353,6 +374,16 @@ ${catCardsHtml}
     </div>
   </div>
 </section>
+
+${nyPicksHtml ? `<section class="new-arrivals" id="ny-picks">
+  <div class="wrap">
+    <h2>\ud83c\udf84 Новорічна добірка</h2>
+    <div class="new-grid">
+${nyPicksHtml}
+    </div>
+    <p class="ny-all"><a href="/search?q=%D0%BD%D0%BE%D0%B2%D0%BE%D1%80%D1%96%D1%87%D0%BD">Усі новорічні товари →</a></p>
+  </div>
+</section>` : ""}
 
 ${newArrivals && newArrivals.length ? `<section class="new-arrivals" id="new-arrivals">
   <div class="wrap">
@@ -750,6 +781,9 @@ function css() {
   .foot-row { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 0.84rem; color: var(--ink-soft); font-weight: 600; }
 
   /* ---------- NEW YEAR BANNER ---------- */
+  .holiday-notice { background: #fff4d6; color: #5c4400; font-weight: 700; font-size: 0.92rem; padding: 9px 0; text-align: center; border-bottom: 1px solid #f0d98a; }
+  .ny-all { margin-top: 14px; text-align: center; font-weight: 800; }
+  .ny-all a { color: var(--teal); }
   .ny-section { padding: 4px 0 8px; }
   .ny-banner {
     display: flex; align-items: center; gap: 16px; padding: 18px 24px;
