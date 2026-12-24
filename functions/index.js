@@ -426,6 +426,7 @@ ${newArrivalsHtml}
 <script src="/theme.js"></script>
 <script src="/search-autocomplete.js"></script>
 
+<script defer src="/santa.js" data-shop="Ощадний Кошик" data-wish="затишку, тепла й радості в домі"></script>
 </body>
 </html>`;
 }
