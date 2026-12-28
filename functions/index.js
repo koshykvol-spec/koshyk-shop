@@ -36,7 +36,7 @@ const HOME_CACHE_TTL = 3600; // секунд (було 600: підрахунок
 // Версія розмітки головної. Входить у ключ кешу, тому після деплою зі зміненою
 // версією старий кеш ігнорується й сторінка одразу будується заново.
 // ЗМІНЮЙТЕ це значення щоразу, коли правите HTML/CSS головної (напр. "2026-11-15-ny2").
-const HOME_CACHE_VERSION = "2026-12-23-ny2";
+const HOME_CACHE_VERSION = "2026-12-28-hero";
 
 // Кеш через Cache API + захист від збоїв D1.
 // Pages Function виконується ПЕРЕД CDN-кешем, тому самого Cache-Control недостатньо.
@@ -320,7 +320,7 @@ function renderPage({ categories, totals, site, newArrivals, nyPicks }) {
 <style>${css()}</style>
 ${jsonLd.map((obj) => `<script type="application/ld+json">${safeJsonLd(obj)}</script>`).join("\n")}
 </head>
-<body>
+<body class="home">
 
 <header>
   <div class="header-row">
@@ -349,8 +349,18 @@ ${holidayNotice ? `<div class="holiday-notice" role="note"><div class="wrap">\ud
 
 <section class="intro">
   <div class="wrap">
-    <h1>Все для дому, дітей і побуту — в одному кошику</h1>
-    <p><b id="heroCount">${fmt(totalInStock)} товарів</b> в наявності просто зараз · ${categoryCount} категорій · ціни від <b>${price(totals.min_price)} \u20b4</b> · без прихованих націнок</p>
+    <div class="hero">
+      <h1>Все для дому, дітей і побуту — в одному кошику</h1>
+      <form class="header-search hero-search" action="/search" method="get">
+        <input type="text" name="q" placeholder="Пошук товарів…" aria-label="Пошук товарів">
+        <button type="submit" aria-label="Знайти">\ud83d\udd0d</button>
+      </form>
+      <div class="hero-actions">
+        <a class="hero-btn hero-btn-main" href="/katalog">Повний каталог</a>
+        ${newArrivals && newArrivals.length ? `<a class="hero-btn" href="#new-arrivals">Новинки</a>` : ""}
+      </div>
+      <p><b id="heroCount">${fmt(totalInStock)} товарів</b> в наявності просто зараз · ${categoryCount} категорій · ціни від <b>${price(totals.min_price)} \u20b4</b> · без прихованих націнок</p>
+    </div>
   </div>
 </section>
 
@@ -369,6 +379,7 @@ ${isNewYearSeason() ? `<section class="ny-section">
 
 <section class="categories" id="categories">
   <div class="wrap">
+    <h2 class="section-title">Каталог</h2>
     <div class="cat-grid">
 ${catCardsHtml}
     </div>
@@ -702,13 +713,24 @@ function css() {
   }
 
   /* ---------- INTRO ---------- */
-  .intro { padding: 26px 0 10px; }
-  .intro h1 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 700; margin-bottom: 6px; }
+  .intro { padding: 20px 0 6px; }
+  .hero { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius-lg); padding: 32px 16px; text-align: center; }
+  .intro h1 { font-size: clamp(1.4rem, 4.5vw, 2.1rem); font-weight: 700; line-height: 1.25; max-width: 720px; margin: 0 auto 18px; }
+  .hero-search { max-width: 640px; margin: 0 auto 14px; text-align: left; }
+  .hero-search .sa-wrap { flex: 1; min-width: 0; display: flex; }
+  .hero-search input { min-width: 0; width: 100%; padding: 14px 18px; font-size: 1rem; }
+  .hero-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 14px; }
+  .hero-btn { padding: 11px 20px; border: 2px solid var(--teal); border-radius: 100px; font-weight: 800; }
+  .hero-btn-main { background: var(--teal); color: #14151F; }
   .intro p { color: var(--ink-soft); font-size: 0.94rem; font-weight: 600; }
   .intro p b { color: var(--coral-deep); }
+  /* на головній пошук великий, по центру — дубль у шапці не потрібен */
+  .home header .header-search { display: none; }
+  .home header nav { margin-left: auto; }
+  .section-title { font-size: 1.3rem; font-weight: 700; margin-bottom: 14px; }
 
   /* ---------- CATEGORY GRID ---------- */
-  .categories { padding: 20px 0 50px; }
+  .categories { padding: 16px 0 50px; }
   .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
   .cat-card {
     background: var(--card); border: 2px solid var(--line); border-radius: var(--radius);
@@ -813,6 +835,10 @@ function css() {
     .new-grid { grid-template-columns: repeat(2, 1fr); }
     .footer-content { grid-template-columns: 1fr; }
     .strip .wrap { gap: 14px; }
+    .hero-search { margin: 0 auto 14px; }
+    .home .header-row { gap: 10px; padding: 0 12px; }
+    .home header nav { gap: 8px; }
+    .home .logo { font-size: 1.05rem; gap: 8px; }
   }
 `;
 }
