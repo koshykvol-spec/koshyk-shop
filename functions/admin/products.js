@@ -255,6 +255,7 @@ function renderPage(categories, brands) {
     <div class="form-row"><label>Meta title</label><input type="text" id="editMetaTitle"></div>
     <div class="form-row"><label>Meta description</label><textarea id="editMetaDescription"></textarea></div>
     <div class="form-row"><label>Ключові слова (через кому)</label><input type="text" id="editKeywords" placeholder="альбом, малювання, канцтовари"></div>
+    <div class="form-row"><button type="button" id="deleteProduct">Видалити товар</button></div>
     <div class="modal-footer">
       <div class="modal-actions">
         <button type="button" id="cancelEdit">Скасувати</button>
@@ -1030,6 +1031,27 @@ function clientJs() {
   // Модалка на весь екран — клікнути "поза нею" фізично неможливо,
   // закриття лише через кнопки "Скасувати" / "✕".
 
+  document.getElementById("deleteProduct").addEventListener("click", function () {
+    var btn = this;
+    var statusEl = document.getElementById("modalStatus");
+    var name = document.getElementById("editName").value;
+    if (!confirm("Видалити товар «" + name + "» разом з фото, описом і відгуками? Скасувати це не можна.")) return;
+    btn.disabled = true;
+    statusEl.textContent = "Видалення…";
+    fetch("/admin/api/delete-product", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: document.getElementById("editId").value }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        btn.disabled = false;
+        if (data.ok) { closeEdit(); fetchData(); }
+        else statusEl.textContent = data.error || "Помилка видалення";
+      })
+      .catch(function () { btn.disabled = false; statusEl.textContent = "Помилка з'єднання"; });
+  });
+
   document.getElementById("saveEdit").addEventListener("click", function () {
     var statusEl = document.getElementById("modalStatus");
     if (!document.getElementById("editCategory").value) {
@@ -1159,6 +1181,7 @@ function css() {
   #cancelEdit { background: var(--paper); color: var(--ink); border: 1.5px solid var(--line); }
   #saveEdit { background: var(--green); color: var(--card); }
   #saveEdit:hover { background: var(--green-deep); }
+  #deleteProduct { background: none; border: 1.5px solid var(--red); color: var(--red); border-radius: 100px; padding: 9px 18px; font-weight: 700; cursor: pointer; }
   .modal-status { margin-top: 10px; font-size: 0.82rem; color: var(--ink-soft); text-align: center; }
   .seo-divider { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-soft); font-weight: 700; margin: 18px 0 10px; padding-top: 14px; border-top: 1.5px dashed var(--line); }
   .missing-tag { display: inline-flex; align-items: center; gap: 8px; background: var(--card); border: 1.5px solid var(--red); color: var(--red-deep); padding: 6px 12px; border-radius: 100px; font-size: 0.82rem; font-weight: 600; margin-bottom: 16px; }
